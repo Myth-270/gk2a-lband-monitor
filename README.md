@@ -4,11 +4,11 @@ By **Asmit Rai** · MIT licence · Python package and command: `lritmon`
 
 A small, open-source GK-2A LRIT receiver for **RTL-SDR** and **HackRF One** that measures the link itself, not just the pictures.
 
-Existing tools like SatDump and xrit-rx decode GK-2A very well. They show live SNR and error counters, but they don't keep a per-frame record you can analyse afterwards. This app is built for that missing part. It logs **every CADU** with its Es/N0, Viterbi channel BER, Reed-Solomon corrections per codeword, VCID, virtual-channel counter gaps and timestamps. It also keeps long-run statistics: time to first lock, uptime, lock losses, outage durations, re-acquisition time and frame loss. Then it turns those logs into publication figures.
+It logs **every CADU** with its Es/N0, Viterbi channel BER, Reed-Solomon corrections per codeword, VCID, virtual-channel counter gaps and timestamps. It also keeps long-run statistics: time to first lock, uptime, lock losses, outage durations, re-acquisition time and frame loss. Then it turns those logs into publication figures.
 
 It has been used on a real station: an RTL-SDR at 49.6 dB gain on a grid dish received, decoded and decrypted GK-2A LRIT, with Reed-Solomon passing on about 96 % of frames and IR105 full-disk segments coming out of the built-in decoder (see [Field results](#field-results)).
 
-It also decrypts and decodes the imagery itself, and writes standard CADU files so SatDump can be used as a cross-check.
+It also decrypts and decodes the imagery itself, and writes standard CADU and VCDU files.
 
 ![Live](docs/ui_live.png)
 ![Images](docs/ui_images.png)
@@ -83,7 +83,7 @@ Each run writes to `runs/<UTC start>_<label>/`:
 | `minutes.csv` | per-minute aggregates (locked seconds, CADUs, RS failures, frames lost, Es/N0 mean/min/max, BER) |
 | `events.csv` | start, first lock, unlock, re-acquire (with outage length), your markers, errors |
 | `session.json` | source, configuration, demodulator settings and the long-run summary |
-| `frames.cadu` | ASM + derandomised, RS-corrected 1024-byte CADUs, ready for SatDump |
+| `frames.cadu` | ASM + derandomised, RS-corrected 1024-byte CADUs, ready for other decoders |
 | `analysis.json`, `figures/` | from `lritmon analyze`: timeline, Es/N0 histogram, BER vs Es/N0 against BPSK theory, availability |
 
 ### Definitions (so the numbers in a paper are unambiguous)
@@ -101,17 +101,17 @@ The look is minimal and monochrome. It uses system fonts and one accent colour, 
 
 ## Images and processing
 
-The app decodes GK-2A LRIT imagery itself. No xrit-rx or SatDump is needed. Each good VCDU goes through the data layer: M_PDU → CP_PDU (with CRC-16 check) → TP_File → DES decryption → xRIT file → image. The 10 JPEG segments of a full disk are joined into one PNG, saved as `<save folder>/images/<date>/<FD|...>/GK2A_<mode>_<channel>_<date>_<time>.png`. Additional data files (ADD/ANT) go to `<save folder>/images/<date>/ADD/`. Image saving has its own **Save images** switch in the Receiver panel, separate from **Save data** (the logs). Turning it on asks for a folder; the default is `<save folder>/images`. When it is off, images are still decoded and the newest one is shown in the Latest image card, but it is kept in a temporary folder and replaced by the next one.
+The app decodes GK-2A LRIT imagery itself. Each good VCDU goes through the data layer: M_PDU → CP_PDU (with CRC-16 check) → TP_File → DES decryption → xRIT file → image. The 10 JPEG segments of a full disk are joined into one PNG, saved as `<save folder>/images/<date>/<FD|...>/GK2A_<mode>_<channel>_<date>_<time>.png`. Additional data files (ADD/ANT) go to `<save folder>/images/<date>/ADD/`. Image saving has its own **Save images** switch in the Receiver panel, separate from **Save data** (the logs). Turning it on asks for a folder; the default is `<save folder>/images`. When it is off, images are still decoded and the newest one is shown in the Latest image card, but it is kept in a temporary folder and replaced by the next one.
 
 In the Live tab, **Latest image** shows the newest decoded image with decoder counters: files decoded, image segments, packet CRC errors, incomplete files and files with an unknown key.
 
-**Decryption key.** The KMA key is not included in this repository. It works the way SatDump does it: the first time the app runs, it downloads the public xRIT decryption sample program that KMA/NMSC published (an archived copy of `COMS_Decryption_Sample_Cpp.zip`), takes the key message `EncryptionKeyMessage_001F2904C905.bin` out of it, checks its SHA-256, and saves it to `~/.lritmon/keys/`. The key message is then decrypted as described in KMA/NMSC's "The Decryption Method of COMS xRIT Data" (2011): DES-ECB with the MAC address from the file name plus two zero bytes. If the computer is offline, put your key file (`EncryptionKeyMessage_<MAC>.bin`, from KMA or from that sample program) in the app's `keys/` folder or in `~/.lritmon/keys/`. The Latest image card shows when no key is loaded.
+**Decryption key.** The KMA key is not included in this repository. The first time the app runs, it downloads the public xRIT decryption sample program that KMA/NMSC published (an archived copy of `COMS_Decryption_Sample_Cpp.zip`), takes the key message `EncryptionKeyMessage_001F2904C905.bin` out of it, checks its SHA-256, and saves it to `~/.lritmon/keys/`. The key message is then decrypted as described in KMA/NMSC's "The Decryption Method of COMS xRIT Data" (2011): DES-ECB with the MAC address from the file name plus two zero bytes. If the computer is offline, put your key file (`EncryptionKeyMessage_<MAC>.bin`, from KMA or from that sample program) in the app's `keys/` folder or in `~/.lritmon/keys/`. The Latest image card shows when no key is loaded.
 
 The repository also contains a made-up **demo key** (`lritmon/assets/demo_key/`, random keys) that only decrypts the simulator's test images, so `lritmon sim` and the tests work without the KMA key.
 
-**Optional feed to other decoders.** If you still want SatDump or xrit-rx to run alongside, each run folder has `frames.cadu` and `frames.vcdu`, and a live UDP (`127.0.0.1:5002`) or TCP (port 5001) VCDU feed can be switched on in the settings API. Both are off by default.
+**Optional VCDU feed.** Each run folder has `frames.cadu` and `frames.vcdu`, and a live UDP (`127.0.0.1:5002`) or TCP (port 5001) VCDU feed can be switched on in the settings API. Both are off by default.
 
-The **Images** tab colours an IR full-disk image. Partial full disks (some segments missing) are placed by fitting a circle to the Earth's limb in the rows that arrived, and missing segments are shown dimmed. It works best with IR105. The image is laid over a NASA Blue Marble Earth reprojected to GK-2A's view from 128.2°E. You can choose a palette (natural clouds, cold cloud tops, thermal, greyscale), the cloud threshold and fade, gamma, and the underlay brightness. Results are saved to `<save folder>/processed/`. The compositing idea comes from [Sanchez](https://github.com/nullpainter/sanchez) by Matt Painter (MIT), but this is an independent implementation: no Sanchez code or gradients are used.
+The **Images** tab colours an IR full-disk image. Partial full disks (some segments missing) are placed by fitting a circle to the Earth's limb in the rows that arrived, and missing segments are shown dimmed. It works best with IR105. The image is laid over a NASA Blue Marble Earth reprojected to GK-2A's view from 128.2°E. You can choose a palette (natural clouds, cold cloud tops, thermal, greyscale), the cloud threshold and fade, gamma, and the underlay brightness. Results are saved to `<save folder>/processed/`.
 
 ## Field results
 
@@ -131,25 +131,11 @@ The same runs showed long outages (5 to 58 s) while Es/N0 stayed around 8 dB. Th
 
 ![Partial full disks from the first live run, after the 0.5 alignment fix](docs/real_partial_fd.jpg)
 
-## What is original and what is reused
+## Credits
 
-| Part | Status |
-|---|---|
-| Demodulator (mixer, decimator, FFT acquisition, RRC, Gardner + Costas kernel), SNR estimators | original (numpy + numba); textbook algorithms, cited in `dsp.py` |
-| Viterbi decoder, variant auto-detection, re-encode BER | original (numba) |
-| Frame sync, derandomiser, VCDU parsing, CADU writer | original |
-| Reed-Solomon arithmetic | **reused:** [`reedsolo`](https://github.com/tomerfiliba-org/reedsolomon) (MIT / Unlicense); the CCSDS dual-basis tables follow the published CCSDS 131.0-B constants (also used in libfec) |
-| Per-CADU logging, link statistics, stream-clock lock tracking, analysis and figures | original |
-| Web UI, HTTP API, device detection, launchers, folder picker | original, standard library only |
-| LRIT data layer (M_PDU, CP_PDU, TP_File, xRIT headers), key-message and DES decryption, segment assembly | original (`xrit.py`); follows the KMA/NMSC decryption document and the CGMS LRIT/HRIT spec. [xrit-rx](https://github.com/sam210723/xrit-rx) by sam210723 (MIT) was used as a reference for the GK-2A packet layout; no code was copied |
-| DES cipher, JPEG decoding | **reused:** [`pycryptodome`](https://github.com/Legrandin/pycryptodome) (BSD/public domain), Pillow (HPND) |
-| KMA key message | **not included**; downloaded on first run from KMA's public sample program (same approach as SatDump) |
-| Demo key `assets/demo_key/` | original, random keys for the simulator and tests |
-| Live GK-2A image in `docs/real_partial_fd.jpg` | GK-2A IR105 data © KMA/NMSC, received by the author's station; colourised by this app |
-| IR false-colour processing, geostationary reprojection | original (numpy + Pillow); the idea is credited to Sanchez (MIT); the projection follows CGMS LRIT/HRIT |
-| Earth underlay `assets/underlay_bluemarble.jpg` | NASA Blue Marble, public domain |
-| SDR access | the standard `rtl_sdr` / `hackrf_transfer` tools (GPL-2.0, run as separate programs); optional SoapySDR |
-| numpy, scipy, numba, matplotlib | BSD-style licensed dependencies |
+- Earth underlay: NASA Blue Marble (NASA Earth Observatory, public domain).
+- GK-2A imagery in `docs/real_partial_fd.jpg`: © KMA/NMSC.
+- Acknowledgements: the GK-2A/COMS xRIT format and decryption method are described in KMA/NMSC's published documentation.
 
 ## Validation
 
@@ -168,7 +154,7 @@ Frames still decode at Es/N0 = −0.5 dB (Eb/N0 ≈ 2.5 dB), where RS is correct
 
 ## Known limitations
 
-- Live testing so far is two runs on one RTL-SDR station. The HackRF path and long (24 h) runs are still to be done: see [docs/HARDWARE_TEST_PLAN.md](docs/HARDWARE_TEST_PLAN.md).
+- Live testing so far is two runs on one RTL-SDR station. The HackRF path and long (24 h) runs are still to be done.
 - If GK-2A changes its key indexes beyond the KMA sample key table, the **Unknown key** counter goes up. On the first live runs it stayed at 0.
 - Lossless-JPEG (COMS-style) segments need the optional `imagecodecs` package.
 - The last one or two CADUs of a file replay stay in the decoder window and are not logged.

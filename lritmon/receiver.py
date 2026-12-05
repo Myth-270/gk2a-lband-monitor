@@ -177,7 +177,7 @@ class Receiver:
         self._w_evt = csv.DictWriter(self._f_evt, EVENT_FIELDS)
         self._w_evt.writeheader()
         self._f_bin = open(os.path.join(d, "frames.cadu"), "wb") if self.cfg.write_cadu else None
-        # raw 892-byte VCDUs: xrit-rx can replay this with input = file
+        # raw 892-byte VCDUs
         self._f_vcdu = open(os.path.join(d, "frames.vcdu"), "wb") if self.cfg.write_cadu else None
         fmt = self.source.info.fmt
         self._f_iq = open(os.path.join(d, f"baseband.{fmt}"), "wb") if self.cfg.record_iq else None
@@ -371,7 +371,7 @@ class Receiver:
             self._minute_add(t, row, rs.ok, esn0, ber, gap)
             self._sec_add(rs.ok, esn0, ber)
         if rs.ok and self._f_bin:
-            # SatDump-style CADU: ASM + derandomised, RS-corrected frame
+            # standard CADU: ASM + derandomised, RS-corrected frame
             corrected = self._reinterleave(frame, rs)
             self._f_bin.write(bytes([0x1A, 0xCF, 0xFC, 0x1D]) + corrected.tobytes())
         if rs.ok:

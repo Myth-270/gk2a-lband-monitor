@@ -13,9 +13,9 @@ DEFAULTS = {
     "save_images": True,             # keep decoded images on disk (independent of save_data)
     "images_dir": "",                # where decoded images go ("" = <save_dir>/images)
     "key_dir": "",                   # extra folder to look for EncryptionKeyMessage_<MAC>.bin
-    "udp_out": False,                # send VCDUs to xrit-rx (input = udp)
+    "udp_out": False,                # send VCDUs over UDP
     "udp_target": "127.0.0.1:5002",
-    "osp_server": False,              # serve VCDUs on TCP (xrit-rx input = osp)
+    "osp_server": False,              # serve VCDUs on TCP
     "osp_port": 5001,
     "last_start": {},                # receiver settings of the last start (used by --auto)
 }

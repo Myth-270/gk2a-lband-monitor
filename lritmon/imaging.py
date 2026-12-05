@@ -1,9 +1,7 @@
 """Image listing and false-colour processing for GK-2A full-disk IR images (original).
 
-The compositing idea (IR clouds coloured through a lookup table and laid over
-an Earth underlay reprojected to the satellite view) is inspired by Sanchez
-by Matt Painter (https://github.com/nullpainter/sanchez, MIT). This module is
-an independent implementation: no Sanchez code or gradients are used.
+IR clouds are coloured through a lookup table and laid over an Earth underlay
+reprojected to the satellite view.
 
 The bundled underlay is NASA Blue Marble (NASA Earth Observatory, public domain).
 Geostationary inverse projection follows CGMS 03 / the LRIT/HRIT Global
@@ -29,7 +27,7 @@ GK2A_LON = 128.2
 
 
 def list_images(root: str, limit: int = 60, max_depth: int = 5) -> list[dict]:
-    """Newest images under root (SatDump / xrit-rx output folders)."""
+    """Newest images under root ."""
     if not root or not os.path.isdir(root):
         return []
     found = []

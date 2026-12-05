@@ -2,9 +2,8 @@
 
 Original implementation. The packet layering, the KMA key-message format and
 the decryption scheme follow the KMA document "The Decryption Method of COMS
-xRIT Data" (NMSC, 2011) and its sample programs, the CCSDS 727.0 / CGMS LRIT
-specifications, and were cross-checked against xrit-rx by sam210723 (MIT),
-which this module uses as a reference (no code copied).
+xRIT Data" (NMSC, 2011) and its sample programs, and the CCSDS 727.0 / CGMS LRIT
+specifications.
 """
 from __future__ import annotations
 
@@ -28,7 +27,7 @@ DEMO_INDEX = 0xF001
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEY_DIRS = [os.path.join(APP_ROOT, "keys"), os.path.join(os.path.expanduser("~"), ".lritmon", "keys")]
 USER_KEY_DIR = KEY_DIRS[1]
-# Like SatDump, the KMA key is not shipped: on first use the public sample program
+# The KMA key is not shipped: on first use the public sample program
 # published by KMA/NMSC is downloaded (archived copy) and its key message extracted.
 KMA_SAMPLE_URL = ("https://web.archive.org/web/20210502102522if_/http://nmsc.kma.go.kr/resources/enhome/"
                   "resources/satellites/coms/COMS_Decryption_Sample_Cpp.zip")

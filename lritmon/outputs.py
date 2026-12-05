@@ -1,8 +1,7 @@
-"""Live VCDU outputs so xrit-rx can decode images while lrit-monitor logs (original).
+"""Live VCDU outputs for external decoders.
 
-xrit-rx input modes this feeds (see its xrit-rx.ini):
-  input = udp  -> one 892-byte VCDU per UDP datagram to [udp] ip:vchan (default 5002)
-  input = osp  -> xrit-rx connects to TCP [osp] ip:vchan (default 5001), raw 892-byte VCDUs
+  UDP: one 892-byte VCDU per datagram to host:port (default 127.0.0.1:5002)
+  TCP: clients connect to port 5001 and receive raw 892-byte VCDUs
 """
 from __future__ import annotations
 

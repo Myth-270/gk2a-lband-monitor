@@ -8,3 +8,4 @@ __pycache__/
 keys/
 *.bin
 !lritmon/assets/demo_key/*.bin
+docs/HARDWARE_TEST_PLAN.md
