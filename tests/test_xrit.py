@@ -26,7 +26,7 @@ def test_key_message_roundtrip_and_wrong_mac():
 
 
 def test_sample_key_download(tmp_path, monkeypatch):
-    """The SatDump-style first-run download: zip -> key message -> checksum -> keys folder."""
+    """First-run key download: zip -> key message -> checksum -> keys folder."""
     import hashlib, zipfile
     km = open(xrit.DEMO_KEY, "rb").read()
     z = tmp_path / "sample.zip"
