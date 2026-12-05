@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gk2a-lband-monitor"
+version = "0.5.0"
+description = "GK-2A LRIT receiver for RTL-SDR and HackRF with per-CADU link-quality logging and a local web UI"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Asmit Rai" }]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22", "scipy>=1.8", "numba>=0.56", "reedsolo>=1.7", "pillow>=9", "pycryptodome>=3.10"]
+keywords = ["sdr", "gk-2a", "lrit", "ccsds", "satellite", "ground-station", "rtl-sdr", "hackrf"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Communications :: Ham Radio",
+  "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.5"]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/Myth-270/gk2a-lband-monitor"
+
+[project.scripts]
+lritmon = "lritmon.cli:main"
+
+[tool.setuptools]
+packages = ["lritmon", "lritmon.web", "lritmon.assets"]
+
+[tool.setuptools.package-data]
+"lritmon.web" = ["*"]
+"lritmon.assets" = ["*", "demo_key/*"]

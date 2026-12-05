@@ -1,0 +1,10 @@
+runs/
+*.cs8
+*.cu8
+*.cf32
+__pycache__/
+*.egg-info/
+.venv/
+keys/
+*.bin
+!lritmon/assets/demo_key/*.bin

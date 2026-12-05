@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GK2A L-Band Monitor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>GK2A L-Band Monitor</div>
+  <nav class="tabs" role="tablist">
+    <button class="tab sel" data-tab="live" role="tab">Live</button>
+    <button class="tab" data-tab="proc" role="tab">Images</button>
+  </nav>
+  <div class="top-right">
+    <span id="state" class="pill"><i></i><b>Idle</b></span>
+    <span id="clock" class="num dim">--:--:-- UTC</span>
+    <button id="theme" class="icon" title="Light / dark" aria-label="Toggle light or dark theme">
+      <svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="tab-live">
+  <!-- receiver setup -->
+  <section class="card wide" id="setup">
+    <div class="card-h">
+      <span class="label">Receiver</span>
+      <span class="actions">
+        <span class="dim small" id="scan-info"></span>
+        <button class="btn ghost" id="rescan">Rescan</button>
+      </span>
+    </div>
+    <div id="dev-list" class="dev-list"></div>
+    <div id="dev-form" class="form"></div>
+    <div class="save-row">
+      <label class="switch"><input type="checkbox" id="save-toggle"><span></span> Save data</label>
+      <span class="small dim path" id="save-path"></span>
+      <button class="btn ghost small-btn" id="save-change">Change…</button>
+    </div>
+    <div class="save-row">
+      <label class="switch"><input type="checkbox" id="saveimg-toggle"><span></span> Save images</label>
+      <span class="small dim path" id="saveimg-path"></span>
+      <button class="btn ghost small-btn" id="saveimg-change">Change…</button>
+    </div>
+    <div class="form-foot">
+      <span id="setup-msg" class="small"></span>
+      <button class="btn primary" id="startstop">Start</button>
+    </div>
+  </section>
+
+  <section class="hero card wide">
+    <div class="hero-main">
+      <div class="label">Eb/N0</div>
+      <div class="big num"><span id="big">--.-</span><small>dB</small></div>
+      <div class="sub small dim" id="src">Not receiving</div>
+    </div>
+    <div class="kv-grid" id="kv"></div>
+  </section>
+
+  <section class="card wide">
+    <div class="card-h"><span class="label">Signal quality</span><span class="dim small">last 10 min</span></div>
+    <canvas id="c-snr" class="plot"></canvas>
+    <div class="legend small"><span><i class="sw fg"></i>Es/N0 per second (dB)</span><span><i class="sw accent"></i>no frame lock</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Viterbi BER</span><span class="dim small">log scale</span></div>
+    <canvas id="c-ber" class="plot"></canvas>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Constellation</span><span class="dim small" id="code-var"></span></div>
+    <canvas id="c-const" class="plot"></canvas>
+  </section>
+
+  <section class="card wide">
+    <div class="card-h"><span class="label">Spectrum</span><span class="dim small" id="spec-info"></span></div>
+    <canvas id="c-spec" class="plot"></canvas>
+  </section>
+
+  <section class="card wide" id="latest-card">
+    <div class="card-h"><span class="label">Latest image</span><span class="small dim path" id="img-dir"></span></div>
+    <div class="latest">
+      <a id="latest-link" target="_blank" rel="noopener"><img id="latest-img" alt=""></a>
+      <div class="latest-meta small">
+        <div id="latest-name" class="dim">No image decoded yet. A GK-2A LRIT full disk takes about 10 minutes to arrive.</div>
+        <div class="kv-grid dec-grid" id="dec"></div>
+        <button class="btn" id="latest-process" hidden>Colourise this image</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <div class="card-h"><span class="label">Lock timeline</span><span class="dim small">1 bar = 1 s</span></div>
+    <canvas id="c-lock" class="strip"></canvas>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Virtual channels</span></div>
+    <canvas id="c-vcid" class="plot short"></canvas>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="label">Events</span></div>
+    <ul id="events" class="events small"></ul>
+    <form id="marker" class="marker">
+      <input id="marker-text" placeholder="Add a marker, e.g. dish moved 2° east" maxlength="200">
+      <button class="btn">Mark</button>
+    </form>
+  </section>
+
+  <section class="card wide">
+    <div class="card-h"><span class="label">Recent CADUs</span><span class="dim small" id="run-dir"></span></div>
+    <div class="table-wrap">
+      <table class="num" id="cadus">
+        <thead><tr><th>#</th><th>UTC</th><th>VCID</th><th>Counter</th><th>Es/N0</th><th>BER</th><th>RS</th><th>ASM err</th><th>Δf Hz</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<main id="tab-proc" hidden>
+  <section class="card">
+    <div class="card-h"><span class="label">Images</span><span class="actions"><button class="btn ghost small-btn" id="img-refresh">Refresh</button></span></div>
+    <div class="small dim path" id="img-dir2"></div>
+    <ul id="img-list" class="img-list small"></ul>
+  </section>
+  <section class="card">
+    <div class="card-h"><span class="label">Processing</span><span class="dim small">false colour over Earth</span></div>
+    <div class="form proc-form">
+      <div class="field"><label>Palette</label><select id="pp-palette">
+        <option value="natural">Natural clouds</option><option value="storm">Cold cloud tops</option>
+        <option value="thermal">Thermal</option><option value="mono">Greyscale</option></select></div>
+      <label class="check"><input type="checkbox" id="pp-underlay" checked> Earth underlay</label>
+      <div class="field"><label>Cloud threshold <span id="pp-threshold-v" class="num"></span></label><input type="range" id="pp-threshold" min="40" max="220" value="118"></div>
+      <div class="field"><label>Fade width <span id="pp-softness-v" class="num"></span></label><input type="range" id="pp-softness" min="5" max="150" value="70"></div>
+      <div class="field"><label>Gamma <span id="pp-gamma-v" class="num"></span></label><input type="range" id="pp-gamma" min="0.4" max="2.5" step="0.05" value="1"></div>
+      <div class="field"><label>Underlay brightness <span id="pp-brightness-v" class="num"></span></label><input type="range" id="pp-brightness" min="0.4" max="1.6" step="0.05" value="1"></div>
+      <label class="check"><input type="checkbox" id="pp-invert"> Invert input (cold = dark)</label>
+    </div>
+    <div class="form-foot"><span class="small dim" id="pp-msg">Pick an IR image on the left.</span><button class="btn primary" id="pp-run" disabled>Process</button></div>
+  </section>
+  <section class="card wide">
+    <div class="card-h"><span class="label">Result</span><a class="small" id="pp-open" target="_blank" rel="noopener" hidden>Open full size</a></div>
+    <div class="result"><img id="pp-result" alt=""><img id="pp-src" alt=""></div>
+    <p class="small dim credit">Compositing inspired by Sanchez (Matt Painter, MIT). Independent implementation. Earth underlay: NASA Blue Marble (public domain).</p>
+  </section>
+</main>
+
+<div class="modal" id="picker" hidden>
+  <div class="modal-box">
+    <div class="card-h"><span class="label" id="picker-title">Choose folder</span><button class="icon" id="picker-close" aria-label="Close">✕</button></div>
+    <div class="picker-path num small" id="picker-path"></div>
+    <div class="picker-bar"><button class="btn small-btn" id="picker-up">Up</button><button class="btn small-btn" id="picker-home">Home</button><span id="picker-roots"></span></div>
+    <ul class="picker-list" id="picker-list"></ul>
+    <div class="picker-new"><input id="picker-input" placeholder="or type a path"><button class="btn small-btn" id="picker-go">Go</button></div>
+    <div class="form-foot"><span class="small dim">Folders only. A new folder is created when saving starts.</span><button class="btn primary" id="picker-ok">Use this folder</button></div>
+  </div>
+</div>
+<footer class="small dim">GK2A L-Band Monitor by Asmit Rai · GK-2A LRIT 1692.14 MHz · MIT licence</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
